@@ -1,0 +1,23 @@
+{
+  "name": "vyjazd",
+  "version": "1.0.0",
+  "description": "SK and EN dispatch desk for field crews and inventory",
+  "private": true,
+  "engines": {
+    "node": ">=22.16"
+  },
+  "scripts": {
+    "test": "node --test tests/engine.test.mjs tests/reports.test.mjs tests/d1.cjs",
+    "check:worker": "node tests/worker-fixture.cjs",
+    "check:browser": "node tests/browser.cjs",
+    "check:agreement": "node tests/agree.mjs",
+    "stage:portfolio": "node scripts/prepare.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.0",
+    "miniflare": "4.20260515.0",
+    "playwright": "1.66.0",
+    "sharp": "0.35.4"
+  }
+}

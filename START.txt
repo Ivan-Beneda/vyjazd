@@ -1,0 +1,56 @@
+VÝJAZD 1.0.0                                      WINDOWS x64
+Pracovné listy, posádky a sklad                      SK / EN
+─────────────────────────────────────────────────────────────
+
+1. Rozbaľ celý priečinok vrátane priečinka _internal. Program nie je
+   digitálne podpísaný. Pred použitím skontroluj pôvod a SHA-256.
+2. Spusti Vyjazd.exe. Otvorí sa miestna adresa v prehliadači.
+   Ak sa neotvorí, skopíruj do prehliadača celý prvý riadok z konzoly.
+3. Na cvičnej zmene otvor Podjazd V–241. Priraď Vodárov na 09:30.
+   Potvrď odchod a príchod. Na pracovnom liste zadaj skutočnú spotrebu.
+   Nájdeš ju aj v sklade. Otáznik v hornej lište obsahuje sprievodcu.
+4. V hornej lište cez Cvičná zmena vyber Vlastná prevádzka.
+   Založ posádku, v Posádkach pridaj miesta a časy jázd, zaeviduj
+   sklad a otvor nový zásah. Obe knihy zostávajú oddelené.
+5. Tlač pracovného listu, trasy či plánu používa dialóg prehliadača.
+   Vyber formát A4 a možnosť Uložiť ako PDF. Vypni hlavičky a päty
+   prehliadača. Každý export CSV vychádza z aktuálnych filtrov.
+6. Program ukončíš klávesmi Ctrl+C v konzole. Samotné zavretie karty
+   nezastaví miestny server.
+
+Údaje sú v %LOCALAPPDATA%\Vyjazd. Databázy SQLite a ich zálohy sú
+čitateľné bez hesla. Na súkromnom počítači používaj len technické
+záznamy bez osobných údajov. Záloha otvorenej knihy je v ponuke
+v hornej lište. Pred aktualizáciou zálohuj obe knihy.
+
+Odhady využívajú zadanú sieť bez premávky či polohy telefónu. Program
+nikomu neodošle pokyn ani hlásenie. Ukážka Javorova je vymyslená.
+Podmienky a oznámenia tretích strán sú v priečinku notices.
+
+─────────────────────────────────────────────────────────────
+
+VÝJAZD 1.0.0                    Dispatch, crew routes and stock
+
+1. Extract the entire folder, including _internal. The executable is
+   unsigned. Check its source and SHA-256 before use.
+2. Run Vyjazd.exe. A local page opens. If it does not, copy the first
+   line of the console into a browser. Choose EN in the top bar.
+3. In the practice shift, open Underpass V–241 and book Waterworks at
+   09:30. Dispatch, confirm arrival and enter actual usage. Review the
+   deduction in Stock. Use the question mark for the shift guide.
+4. Open Practice shift > Own desk. Set up a crew, add sites with
+   travel minutes under Crews, enter inventory and add a job.
+5. Print a route, roster or order via the browser. Choose A4 and Save
+   as PDF with browser headers and footers disabled. CSV exports use
+   the current filters.
+6. Stop the local server with Ctrl+C in the console. Closing a tab by
+   itself leaves the server running.
+
+The books are stored separately under %LOCALAPPDATA%\Vyjazd. SQLite
+files and backups are readable without a password. Use technical
+records without personal details on a trusted private workstation.
+Back up each book via the book selector before updating the software.
+
+Travel estimates use configured links with no live traffic or phone
+positions. Dispatch does not message crews. Javorov is fictional.
+Third-party terms and credits are in notices.
