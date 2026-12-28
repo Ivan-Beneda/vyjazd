@@ -1,4 +1,4 @@
-VÝJAZD 1.0.0                                      WINDOWS x64
+VÝJAZD 1.1.0                                      WINDOWS x64
 Pracovné listy, posádky a sklad                      SK / EN
 ─────────────────────────────────────────────────────────────
 
@@ -14,9 +14,16 @@ Pracovné listy, posádky a sklad                      SK / EN
    sklad a otvor nový zásah. Obe knihy zostávajú oddelené.
 5. Tlač pracovného listu, trasy či plánu používa dialóg prehliadača.
    Vyber formát A4 a možnosť Uložiť ako PDF. Vypni hlavičky a päty
-   prehliadača. Každý export CSV vychádza z aktuálnych filtrov.
+   prehliadača. V zoznamoch berie CSV do úvahy aktuálne filtre.
 6. Program ukončíš klávesmi Ctrl+C v konzole. Samotné zavretie karty
    nezastaví miestny server.
+
+Plánovač vie naraz priradiť najviac šesť čakajúcich zásahov jedného
+dňa. Porovnaj Skoré termíny a Limit jazdy. Zadaj počet minút jazdy
+navyše pre všetky posádky spolu a zvoľ Použiť. Skontroluj plán aj
+nezaradené zásahy. Až potvrdenie rezervuje materiál. Listy A4 a CSV
+rozlišujú náhľad a potvrdený rozpis. V cvičnej zmene môžeš plánovač
+vyskúšať pred ručným priradením V–241.
 
 Údaje sú v %LOCALAPPDATA%\Vyjazd. Databázy SQLite a ich zálohy sú
 čitateľné bez hesla. Na súkromnom počítači používaj len technické
@@ -29,7 +36,7 @@ Podmienky a oznámenia tretích strán sú v priečinku notices.
 
 ─────────────────────────────────────────────────────────────
 
-VÝJAZD 1.0.0                    Dispatch, crew routes and stock
+VÝJAZD 1.1.0                    Dispatch, crew routes and stock
 
 1. Extract the entire folder, including _internal. The executable is
    unsigned. Check its source and SHA-256 before use.
@@ -45,6 +52,12 @@ VÝJAZD 1.0.0                    Dispatch, crew routes and stock
    the current filters.
 6. Stop the local server with Ctrl+C in the console. Closing a tab by
    itself leaves the server running.
+
+Planner compares Early starts with Drive cap for up to six waiting
+jobs on one day. The cap counts extra driving minutes across all crews.
+Click Apply, review unplaced jobs and confirm to reserve stock. A4
+sheets and CSV mark previews and confirmed plans separately. Try the
+planner before booking V–241 manually in the practice shift.
 
 The books are stored separately under %LOCALAPPDATA%\Vyjazd. SQLite
 files and backups are readable without a password. Use technical

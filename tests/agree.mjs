@@ -3,7 +3,16 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { Issue, applyDemo, demo, inventory, moveDate, openings, nextStep } from '../web/dispatch.mjs';
+import {
+  Issue,
+  applyDemo,
+  demo,
+  inventory,
+  moveDate,
+  openings,
+  nextStep,
+} from '../web/dispatch.mjs';
+import { waiting, search, proposal } from '../web/optimizer.mjs';
 const cat = JSON.parse(readFileSync(new URL('../web/catalog.json', import.meta.url)));
 const norm = (v) =>
   Array.isArray(v)
@@ -32,7 +41,7 @@ for (let seed = 1; seed <= (Number(amount) || 6); seed++) {
   };
   const pick = (arr) => arr[roll(arr.length)];
   let s = demo(cat);
-  const trace = { seed, initial: digest(s), cases: [] };
+  let trace = { seed, initial: digest(s), cases: [] };
   const run = (command) => {
     const event = { command, stamp: 1800000000 + total };
     try {
@@ -73,13 +82,20 @@ for (let seed = 1; seed <= (Number(amount) || 6); seed++) {
     }
     if (choice === 3 || choice === 4 || choice === 5) {
       const work = pick(
-        s.jobs.filter((j) => ['planned', 'travel', 'active'].includes(j.state) && nextStep(s, j)?.op),
+        s.jobs.filter(
+          (j) => ['planned', 'travel', 'active'].includes(j.state) && nextStep(s, j)?.op,
+        ),
       );
       if (work) {
         const step = nextStep(s, work);
         run(
           step.op === 'finish'
-            ? { op: 'finish', id: work.id, result: 1 + roll(3), parts: roll(2) ? work.parts : parts }
+            ? {
+                op: 'finish',
+                id: work.id,
+                result: 1 + roll(3),
+                parts: roll(2) ? work.parts : parts,
+              }
             : { op: step.op, id: work.id },
         );
         continue;
@@ -95,6 +111,54 @@ for (let seed = 1; seed <= (Number(amount) || 6); seed++) {
     else if (choice === 12)
       run({ op: 'stock', item: 1 + roll(12), qty: 1 + roll(3), reason: 1 + roll(3) });
     else run({ op: 'plan', id, crew, at: 360 + 15 * roll(53) });
+  }
+  traces.push(JSON.stringify(trace));
+  // Keep the original 230-command sequence intact, then start a separate
+  // book for whole-shift conflicts and the two objective orders.
+  s = demo(cat);
+  trace = { seed: 'shift-' + seed, initial: digest(s), cases: [] };
+  const first = proposal(
+    search(
+      cat,
+      s,
+      s.base,
+      waiting(s, s.base).map((j) => j.id),
+    ),
+    1,
+  ).command;
+  for (const change of [
+    { base: 1 },
+    { extra: 1 },
+    { wait: 239 },
+    { cost: 12 },
+    { strategy: 2, cap: 75 },
+    { book: 'own' },
+    { slots: [[241, 2, 571]] },
+    { slots: [...first.slots, [243, 3, 660]] },
+    { slots: [...first.slots, first.slots[0]] },
+    {
+      slots: [
+        [242, 1, 600],
+        [245, 1, 600],
+      ],
+    },
+    { slots: [[242, 1, 570]] },
+    { slots: [[241, 1, 630]] },
+    { slots: [[242, 1, 675]] },
+  ])
+    run({ ...first, ...change });
+  for (let n = 0; n < 12; n++) {
+    const ids = waiting(s, s.base)
+      .slice(0, 6)
+      .map((j) => j.id);
+    const plan = proposal(search(cat, s, s.base, ids), 1 + roll(2), n === 0 ? 60 : roll(140));
+    if (plan.command) {
+      run(plan.command);
+      run(plan.command);
+    }
+    const planned = s.jobs.filter((j) => j.state === 'planned');
+    if (planned.length) run({ op: 'release', id: pick(planned).id });
+    run({ op: 'stock', item: 1 + roll(12), qty: 1 + roll(7), reason: roll(3) === 0 ? 3 : 1 });
   }
   traces.push(JSON.stringify(trace));
 }

@@ -38,22 +38,27 @@ async function fixture() {
     compatibilityDate: '2026-05-15',
     d1Databases: { DB: 'sample' },
   });
-  const db = await mf.getD1Database('DB');
-  const schema = readFileSync(join(root, 'integration/drizzle/0005_vyjazd.sql'), 'utf8').replace(
-    /^--.*$/gm,
-    '',
-  );
-  const parts = schema
-    .split(';')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const migrate = async () => {
-    for (const sql of parts) await db.prepare(sql).run();
-  };
-  await migrate();
-  await migrate();
-  assert.equal((await db.prepare('SELECT count(*) AS n FROM vyjazd_desks').first()).n, 0);
-  return { mf, db };
+  try {
+    const db = await mf.getD1Database('DB');
+    const schema = readFileSync(join(root, 'integration/drizzle/0005_vyjazd.sql'), 'utf8').replace(
+      /^--.*$/gm,
+      '',
+    );
+    const parts = schema
+      .split(';')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const migrate = async () => {
+      for (const sql of parts) await db.prepare(sql).run();
+    };
+    await migrate();
+    await migrate();
+    assert.equal((await db.prepare('SELECT count(*) AS n FROM vyjazd_desks').first()).n, 0);
+    return { mf, db };
+  } catch (error) {
+    await mf.dispose();
+    throw error;
+  }
 }
 async function host() {
   const { mf, db } = await fixture();
@@ -79,7 +84,10 @@ async function host() {
           headers: req.headers,
           body: data.length ? Buffer.concat(data) : undefined,
         });
-        res.writeHead(out.status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+        res.writeHead(out.status, {
+          'content-type': 'application/json',
+          'cache-control': 'no-store',
+        });
         return res.end(Buffer.from(await out.arrayBuffer()));
       }
       if (url.pathname === '/') {

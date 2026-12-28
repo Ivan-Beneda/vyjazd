@@ -12,7 +12,7 @@ Research and implementation review dated 27 December 2026. The references inform
 
 **Can it be operated without dragging?** The [W3C guidance on dragging](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html), [pointer target sizes](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) and [modal focus](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) led to native selectors, ordinary action buttons and modal sheets with return focus. A hatched interval is travel or a break. A dashed orange outline is a tentative assignment. A committed booking has a solid block. Status and priority have visible words. The map is supplementary. The same jobs are available from the table and queue.
 
-## Scheduling model
+## Manual scheduling model
 
 The day runs from 06:00 to 19:00. Start times snap to quarters of an hour. Work takes 15–240 minutes. A crew can have one 30-minute break and starts and ends at the depot. A visit must fit wholly within the requested work window. Fixed-duration shifts do not cross midnight. Display times are civil minutes without automatic traffic or clock-change adjustments.
 
@@ -20,7 +20,7 @@ The day runs from 06:00 to 19:00. Start times snap to quarters of an hour. Work 
 2. Compute travel with Dijkstra’s algorithm on the bidirectional graph. Edge cost is configured minutes, independent of coordinates. Plan each leg as late as possible before work starts. A drive that would cross the break must finish before it. Wait until after a break when the return drive would cross it.
 3. Reject an overlap, a missing journey interval, a return beyond shift end or insufficient free stock. Verify the crew’s previous route when changing crews.
 4. Sort feasible choices by start, then added driving relative to the same route without this visit, then crew number. The options sheet shows the earliest choice per crew and fills remaining space up to twelve choices. Manual selectors can try other quarters.
-5. On dispatch check the first outstanding visit and whether that crew is already in the field. Booking, release, departure, arrival, deferral and completion append journal entries. This is a fixed-order insertion planner. It does not optimise an entire fleet or measure actual arrival times.
+5. On dispatch check the first outstanding visit and whether that crew is already in the field. Booking, release, departure, arrival, deferral and completion append journal entries. This manual operation inserts one job into a fixed order. Version 1.1 adds a separate [multi-job planner](PLANNER.md), reviewed on 28 December 2026. Both use estimates from the same road network. Actual arrival times are outside the model.
 
 The public sample has 15 sites, 27 road links, four crews, twelve work types and fourteen initial orders. Day one has five waiting orders. For the underpass, Waterworks leaves Market at 09:21. The nine-minute drive increases the crew’s total route by only two minutes because it also changes the following leg.
 
@@ -48,13 +48,14 @@ If metadata cannot be loaded on static hosting, the prominently marked temporary
 
 ## Export and display
 
-The [MDN print guide](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Printing) informed separate A4 styles and a print-only document tree. The browser controls the PDF destination and any extra headers. The printouts represent the confirmed plan, even when the screen shows a proposed change.
+The [MDN print guide](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_media_queries/Printing) informed separate A4 styles and a print-only document tree. The browser controls the PDF destination and any extra headers. The original Dispatch printouts show confirmed assignments even when a manual change is in preview. The Planner sheets show the selected scenario and explicitly label its status, date, revision and comparison. Use **Confirm plan** before issuing a crew sheet for a proposed visit.
 
 CSV uses UTF-8 with a byte order mark, CRLF line endings and doubled inner quotes. English uses comma separation following [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180). Slovak uses a semicolon for local spreadsheet imports. The writer strips control characters from text and prefixes leading formula operators with an apostrophe in quoted strings. Actual negative numeric quantities remain numbers. See [OWASP on CSV formula injection](https://owasp.org/www-community/attacks/CSV_Injection). Spreadsheet import and re-saving rules vary, so import untrusted columns explicitly as text.
 
 ## Credits and licences
 
 - The implementation, test scenarios, visual system, SVG road plan, symbols, launcher mark, sample records and copy were developed with OpenAI Codex assistance. The checked screenshot in `docs/board.webp` is an actual Edge render of the local Worker fixture. It contains only fictional records. It is not evidence of municipal adoption.
+- Codex assisted with the 1.1 planner, comparison view, local and Worker validation, independent test cases, operating guide, build and capture scripts. `docs/shift.webp` comes from a real Edge session running the staged client and local Worker against the original D1 schema. It shows a synthetic exercise. The [planning references](PLANNER.md#research-and-interface-choices) informed design decisions. There is no dependency on their optimisation services.
 - [IBM Plex Sans](https://fontsource.org/fonts/ibm-plex-sans) and [IBM Plex Mono](https://fontsource.org/fonts/ibm-plex-mono) are self-hosted IBM font subsets from the existing public portfolio assets. Their SIL Open Font License texts are under `web/fonts/`.
 - The Windows folder carries the installed [CPython licence and credits](https://docs.python.org/3.14/license.html), including Microsoft Distributable Code notices, and the [PyInstaller licence and bootloader exception](https://pyinstaller.org/en/stable/license.html). The source of [SQLite](https://sqlite.org/copyright.html) is in the public domain.
 - Version-matched licence files for [OpenSSL 3.5.10](https://github.com/openssl/openssl/blob/openssl-3.5.10/LICENSE.txt), [zlib-ng 2.2.5](https://github.com/zlib-ng/zlib-ng/blob/2.2.5/LICENSE.md) and [expat 2.11.0](https://github.com/libexpat/libexpat/blob/R_2_11_0/expat/COPYING) are in `docs/notices/`. Packaging verifies their hashes. Recheck notices if changing the Windows interpreter.

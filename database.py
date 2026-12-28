@@ -142,6 +142,9 @@ def save(c, s, event):
                      ON CONFLICT(crew,date) DO UPDATE SET off=:off,changed=:rev""",
             event,
         )
+    elif op == "shift":
+        for key, _, _ in event["slots"]:
+            write_job(c, engine.by(s["jobs"], key))
     elif "job" in event:
         write_job(c, engine.by(s["jobs"], event["job"]))
     for m in s["moves"]:

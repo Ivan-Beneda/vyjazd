@@ -20,6 +20,8 @@ CAT = json.loads((ROOT / "web" / "catalog.json").read_text(encoding="utf-8"))
 START, END, STEP, REST = 360, 1140, 15, 30
 DEMO_LIMIT = 140
 BOOK_LIMIT = 38
+SHIFT_LIMIT = 6
+MAX_DRIVE = 36 * (END - START)
 CAPS = {"crews": 36, "items": 320, "stops": 96, "jobs": 6000}
 LOCKED = frozenset({"travel", "active", "done"})
 
@@ -234,7 +236,7 @@ def away(s, crew, day):
 
 
 def route(s, crew, day_jobs):
-    previous, ready, previous_id = 1, crew["start"], 0
+    previous, ready, previous_id, driving = 1, crew["start"], 0, 0
     rest = crew["rest"]
     minutes = route_times(s)
 
@@ -248,6 +250,7 @@ def route(s, crew, day_jobs):
         check(not hits_break(start, end), "rest", crew=crew["id"])
         check(ready <= start, "busy", a=previous_id, b=order["id"])
         travel = minutes(previous, order["site"])
+        driving += travel
         departure = start - travel
         if hits_break(departure, start):
             departure = rest - travel
@@ -264,6 +267,7 @@ def route(s, crew, day_jobs):
     if hits_break(ready, ready + trip):
         ready = rest + REST
     check(ready + trip <= crew["end"], "return", a=previous_id, minutes=trip)
+    return driving + trip
 
 
 def placement(s, job, crew, at):
@@ -279,6 +283,63 @@ def placement(s, job, crew, at):
     trial = dict(job, crew=crew, at=at, state="planned")
     route(s, c, sorted([*others, trial], key=lambda j: (j["at"], j["id"])))
     available(s, job)
+
+
+def accept_shift(s, cmd, event):
+    """Validate the final routes and all holds before changing any job."""
+    exact(cmd, "book", "base", "date", "strategy", "cap", "slots", "extra", "cost", "wait")
+    day = workday(s, cmd["date"])
+    strategy = number(cmd["strategy"], 1, 2)
+    cap = number(cmd["cap"], 0, MAX_DRIVE if strategy == 2 else 0)
+    check(number(cmd["base"], 0, 2**53 - 1) == s["rev"] and cmd["book"] == s["book"], "preview")
+    slots = cmd["slots"]
+    check(isinstance(slots, list) and 1 <= len(slots) <= SHIFT_LIMIT)
+    replacements, routes = {}, {}
+    remaining = stock(s)
+    extra = cents = wait = 0
+    for slot in slots:
+        check(isinstance(slot, list) and len(slot) == 3)
+        key, crew, at = slot
+        job, c = by(s["jobs"], key), by(s["crews"], crew)
+        minute(at)
+        check(key not in replacements, "duplicate")
+        check(job["date"] == day, "date")
+        check(job["state"] == "waiting", "locked")
+        skill = by(CAT["issues"], job["issue"])["skill"]
+        check(skill in c["skills"], "skill", skill=skill)
+        check(not away(s, crew, day), "absent")
+        check(at >= job["earliest"] and at + job["duration"] <= job["latest"], "window")
+        if crew not in routes:
+            routes[crew] = (c, jobs_for(s, crew, day))
+        fixed = routes[crew][1]
+        check(not any(j["state"] in LOCKED and j["at"] + j["duration"] > at for j in fixed), "past")
+        for item, amount in job["parts"]:
+            remaining[item] -= amount
+            check(remaining[item] >= 0, "stock", item=item, need=-remaining[item])
+            cents += by(s["items"], item)["price"] * amount
+        wait += at - job["earliest"]
+        replacements[key] = dict(job, crew=crew, at=at, state="planned")
+    for crew, (c, fixed) in routes.items():
+        combined = [*fixed, *(j for j in replacements.values() if j["crew"] == crew)]
+        combined.sort(key=lambda j: (j["at"], j["id"]))
+        extra += route(s, c, combined) - route(s, c, fixed)
+    check(strategy != 2 or extra <= cap, "budget", extra=extra, cap=cap)
+    check(
+        number(cmd["extra"], 0, MAX_DRIVE) == extra
+        and number(cmd["cost"], 0, 2**53 - 1) == cents
+        and number(cmd["wait"], 0, MAX_DRIVE) == wait,
+        "preview",
+    )
+    s["jobs"] = [replacements.get(j["id"], j) for j in s["jobs"]]
+    event.update(
+        date=day,
+        strategy=strategy,
+        cap=cap,
+        slots=[list(row) for row in slots],
+        extra=extra,
+        cost=cents,
+        wait=wait,
+    )
 
 
 def setup(s, cmd, ev):
@@ -480,7 +541,9 @@ def execute(s: dict, cmd: dict, stamp: int) -> dict:
     check(not sample or s["rev"] < DEMO_LIMIT, "limit")
     rev = s["rev"] + 1
     ev = {"rev": rev, "op": op, "at": stamp}
-    if op == "new":
+    if op == "shift":
+        accept_shift(s, cmd, ev)
+    elif op == "new":
         extra = () if sample else ("asset", "note")
         exact(
             cmd, "issue", "site", "duration", "earliest", "latest", "date", "priority", "parts", *extra

@@ -64,6 +64,97 @@ class Local(unittest.TestCase):
         self.assertEqual(issue.exception.code, reason)
         self.assertEqual(self.own.state(), before)
 
+    def test_batch_is_one_revision_even_when_two_readers_compete(self):
+        ledger = database.Ledger(self.home, "sample")
+        before = ledger.state()
+        draft = {
+            "op": "shift",
+            "book": "sample",
+            "date": DAY,
+            "base": 0,
+            "strategy": 1,
+            "cap": 0,
+            "cost": 11516,
+            "wait": 240,
+            "extra": 76,
+            "slots": [[241, 2, 570], [242, 1, 600], [244, 3, 660], [245, 1, 720]],
+        }
+        original = database.write_job
+        writes = []
+
+        def partial(connection, job):
+            original(connection, job)
+            writes.append(job["id"])
+            if len(writes) == 3:
+                raise RuntimeError("injected partial write")
+
+        with (
+            patch("database.write_job", partial),
+            self.assertRaisesRegex(RuntimeError, "partial write"),
+        ):
+            ledger.act(0, draft)
+        self.assertEqual(len(writes), 3)
+        self.assertEqual(ledger.state(), before)
+        for change in (
+            {"book": "own"},
+            {"base": 1},
+            {"cost": 11515},
+            {"extra": 75},
+            {"wait": 239},
+            {"strategy": 2, "cap": 75},
+            {"slots": draft["slots"] + [[243, 3, 660]]},
+            {"slots": draft["slots"] + [[245, 1, 720]]},
+        ):
+            with self.assertRaises(engine.Problem):
+                ledger.act(0, {**draft, **change})
+            self.assertEqual(ledger.state(), before)
+
+        def send(_):
+            try:
+                return ledger.act(0, draft)["rev"]
+            except database.Stale:
+                return 0
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            self.assertEqual(sum(pool.map(send, range(4))), 1)
+        committed = ledger.state()
+        self.assertEqual(len(committed["events"]), 1)
+        self.assertEqual(committed["moves"], before["moves"])
+        for key, crew, start in draft["slots"]:
+            job = engine.by(committed["jobs"], key)
+            self.assertEqual((job["state"], job["crew"], job["at"]), ("planned", crew, start))
+        restored = self.home / "recover"
+        restored.mkdir()
+        target = restored / "vyjazd-sample.sqlite3"
+        data = ledger.snapshot(1)
+        with target.open("xb") as f:
+            f.write(data)
+        self.assertEqual(target.read_bytes(), data)
+        self.assertEqual(database.Ledger(restored, "sample").state(), committed)
+
+    def test_own_batch_holds_sparse_stock_across_days(self):
+        self.record(TEAM, ITEM, SITE, JOB, JOB, dict(JOB, date="2026-06-12", parts=[[1, 5]]))
+        self.record(dict(PLAN, id=3))
+        cmd = {
+            "op": "shift",
+            "base": 7,
+            "book": "own",
+            "strategy": 2,
+            "date": DAY,
+            "cap": 22,
+            "slots": [[1, 1, 435], [2, 1, 495]],
+            "extra": 22,
+            "cost": 1720,
+            "wait": 90,
+        }
+        self.reject("stock", cmd)
+        self.record({"op": "stock", "item": 1, "reason": 1, "qty": 1})
+        self.reject("preview", cmd)
+        after = self.record(dict(cmd, base=8))
+        self.assertEqual(engine.stock(after)[1], 0)
+        self.assertEqual(after["events"][-1]["extra"], 22)
+        self.assertEqual(after["events"][-1]["cost"], 1720)
+
     def test_setup_validation(self):
         self.reject("invalid", {**TEAM, "skills": []})
         self.reject("invalid", {**TEAM, "skills": [True]})

@@ -9,7 +9,11 @@ const { local } = require('./local-client.cjs');
 
 const dest = resolve(process.argv[2] || '');
 const target = process.argv[3];
-assert(['desktop', 'worker'].includes(target), 'browser.cjs NEW_DIRECTORY worker|desktop [EXE]');
+const shifts = process.argv.includes('--shift');
+assert(
+  ['desktop', 'worker'].includes(target),
+  'browser.cjs NEW_DIRECTORY worker|desktop [EXE] [--shift]',
+);
 assert(!existsSync(dest), 'Use a new directory');
 mkdirSync(dest, { recursive: true });
 const reports = join(dest, 'tmp', 'pdfs');
@@ -76,7 +80,9 @@ function tools(page) {
       window.printCalled = false;
     });
     await act(cmd, id);
-    await page.waitForFunction(() => window.printCalled && document.querySelector('#printed article'));
+    await page.waitForFunction(
+      () => window.printCalled && document.querySelector('#printed article'),
+    );
     await page.emulateMedia({ media: 'print' });
     await page.evaluate(() => document.fonts.ready);
     const overflow = await page.evaluate(() =>
@@ -94,7 +100,8 @@ function monitor(page, origin) {
   page.setDefaultTimeout(6200);
   page.on('pageerror', (e) => failures.push(e.message));
   page.on('console', (m) => {
-    if (m.type() === 'error' && !m.text().includes('Failed to load resource')) failures.push(m.text());
+    if (m.type() === 'error' && !m.text().includes('Failed to load resource'))
+      failures.push(m.text());
   });
   page.on('request', (req) => {
     if (![origin, 'null'].includes(new URL(req.url()).origin)) blocked.push(req.resourceType());
@@ -329,7 +336,9 @@ async function stale(page) {
   );
   assert.equal(await page.locator('.bar[data-id="230"]').count(), 1);
   await act('refresh');
-  await page.waitForFunction(() => document.querySelector('#toast').textContent.includes('refreshed'));
+  await page.waitForFunction(() =>
+    document.querySelector('#toast').textContent.includes('refreshed'),
+  );
   await act('release', 230);
   await revision(17);
   assert.equal(await page.locator('.bar[data-id="230"]').count(), 0);
@@ -486,7 +495,9 @@ async function embeds(browser, origin) {
   await page.close();
   const fallback = await browser.newPage();
   monitor(fallback, origin);
-  await fallback.route('**/api/vyjazd', (route) => route.fulfill({ status: 404, body: 'Unavailable' }));
+  await fallback.route('**/api/vyjazd', (route) =>
+    route.fulfill({ status: 404, body: 'Unavailable' }),
+  );
   await fallback.goto(origin + '/play/vyjazd/?lang=en');
   await fallback.locator('.offline').waitFor();
   await fallback.locator('.assign button[type=submit]').click();
@@ -501,7 +512,10 @@ async function run() {
   const app =
     target === 'worker'
       ? await require('./worker-fixture.cjs').host()
-      : await local(join(dest, 'books'), process.argv[4]);
+      : await local(
+          join(dest, 'books'),
+          process.argv[4] === '--shift' ? undefined : process.argv[4],
+        );
   const origin = new URL(app.url).origin;
   let browser;
   try {
@@ -518,12 +532,25 @@ async function run() {
     });
     monitor(page, origin);
     try {
-      await sample(page, app);
-      await stale(page);
-      if (target === 'desktop') await own(page);
+      if (shifts)
+        await require('./shift-browser.cjs').checkShift({
+          page,
+          app,
+          browser,
+          origin,
+          tools,
+          check,
+          target,
+          monitor,
+        });
       else {
-        await small(browser, origin);
-        await embeds(browser, origin);
+        await sample(page, app);
+        await stale(page);
+        if (target === 'desktop') await own(page);
+        else {
+          await small(browser, origin);
+          await embeds(browser, origin);
+        }
       }
     } catch (error) {
       console.error(

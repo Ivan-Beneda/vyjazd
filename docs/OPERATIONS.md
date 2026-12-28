@@ -11,6 +11,22 @@ Spusti `Vyjazd.exe` a v hornej lište vyber **Cvičná zmena → Vlastná prevá
 3. V **Sklade** zadaj položku, regál, jednotku, cenu, počiatočné množstvo a minimálnu zásobu. Stav sa mení príjmom, vrátením, vyradením alebo uzavretím zásahu. Cenu existujúcej položky zachovaj. Pre inú cenu vytvor novú položku s odlišným označením.
 4. Pri založení zásahu nastav miesto, odbornosť cez typ práce, deň, časové okno a trvanie. Priraď položky zo skladu. Nepridávaj osobné údaje. Vlastný čakajúci zásah sa dá opraviť cez **Upraviť zásah**. Ak je v pláne, najprv ho vráť medzi čakajúce.
 
+### Plánovač zmeny
+
+Pri prvom otvorení cvičnej knihy má Javorov 11. júna 2026 deväť pridelených listov a päť čakajúcich. Vlastné alebo predtým upravené knihy môžu mať iné výsledky.
+
+1. Otvor **Plánovač**. Zaškrtni najviac šesť čakajúcich zásahov jedného dňa. Výber čísla otvorí podrobnosti. Zmenou zaškrtnutia prepočítaš obidva plány. Pôvodný rozpis má spolu 179 minút jazdy.
+2. **A · Skoré termíny** zoradí štyri ďalšie zásahy s 76 minútami jazdy navyše. **B · Limit jazdy** pri limite 60 minút pridá tri zásahy a 29 minút jazdy. Limit platí pre všetky posádky spolu. Pevný limit môže zabrániť aj zaradeniu súrneho zásahu.
+3. Vyber **V–245** a porovnaj časy 12:00 a 09:45. Plná čiara patrí zvolenému plánu, prerušovaná druhému návrhu. V rozpise otvor názov posádky a skontroluj odchody, prácu, prestávku a návrat. Na úzkej obrazovke sú termíny pod sebou. Zoznam zásahov funguje aj bez mapy.
+4. Pridaním zásahu **V–242** k trom navrhnutým zásahom stúpne celkový prírastok jazdy na 76 minút. Vyber **Nastaviť B na +76 min** alebo zadaj limit a stlač **Použiť**. Plán sa prepočíta. Pri **V–243** limit nepomôže, na lavičku chýba jedna latka.
+5. Otvor **Skontrolovať plán**. Over termíny, cenu materiálu a zostávajúce zásahy. Náhľad sám nič nerezervuje. Pri štyroch nových zásahoch je materiál za 115,16 €. Práca a doprava v cene nie sú.
+6. Zvoľ **Potvrdiť plán**. Všetky zobrazené termíny sa priradia spolu s rezerváciami v jednej revízii. Uložený plán teraz porovnáva trasu s pôvodným stavom. V **Denníku** over uloženie termínov. Ak niekto zmení knihu v inej karte alebo vypadne sieť, najprv skontroluj aktuálny stav. Zápis neopakuj naslepo.
+7. Pre ďalšiu skupinu zvoľ **Zostávajúce zásahy**. Potvrdené termíny zostávajú pevné. Ak potrebuješ zmeniť už pridelený termín, uprav ho v dispečingu alebo uvoľni konkrétny list pred ďalším výpočtom. Zmena dostupnosti či času jazdy môže ovplyvniť zostávajúce možnosti.
+
+Obe voľby najprv hľadajú riešenie s čo najväčším počtom súrnych zásahov, potom bežných a napokon plánovaných. Pri rovnosti A skracuje čakanie od otvorenia časových okien. B v rámci limitu šetrí jazdu. Preto môže mať jednotlivý zásah pri B skorší termín. [Výpočet a hranice modelu](PLANNER.md)
+
+**Listy A4** obsahujú prehľad a listy posádok s trasami a vychystaním. **CSV** zachytí úseky ciest, návraty a čakajúce zásahy. Výstupy rozlišujú náhľad a potvrdenú revíziu. Ak potrebuješ presný odtlačok výsledku, exportuj ho pred ďalšou zmenou rozpisu. Zoznamy aj rozpis ovládaš klepnutím alebo klávesnicou. Tab presúva zameranie, šípky prepínajú A/B, medzerník zmení zaškrtnutie, Enter aktivuje tlačidlo a Esc zatvorí dialóg.
+
 ### Zmena v teréne
 
 - Otvor zásah na mape, v rade alebo podľa čísla v zozname. Pri viacerých zásahoch v rovnakom mieste opakovaný výber značky prepne na ďalší.
@@ -41,6 +57,22 @@ Na overenie vlastnej zálohy vytvor nový prázdny priečinok. Ulož doň kópiu
 Run `Vyjazd.exe` and select **EN**. Open **Practice shift → Own desk**. Both books persist in separate SQLite files. Add a crew with skills and duty hours, place sites on the sketch, then enter stock with unit prices and a minimum quantity. Coordinates only affect the diagram. Travel uses the fastest combination of the configured two-way links. New shortcuts can change route estimates.
 
 Try the practice shift first. Book V–241 at 09:30 with Waterworks. Dispatch, confirm arrival and complete it with three metres of hose and one filter basket. The order costs €54.60. Eleven metres remain on hand, two are reserved and nine are available. **Stock → Restock list** shows one bench slat missing for an order and another needed to restore minimum stock.
+
+### Plan several visits
+
+Use the untouched practice book for this example. On 11 June 2026, Javorov has nine assigned orders and five waiting. An edited book can give different results.
+
+1. Open **Planner**. Tick up to six waiting jobs for one day. Select a job number to inspect it. Changing a checkbox recomputes both options. The original four routes require 179 minutes of driving in total.
+2. **A · Early starts** finds four more visits with 76 extra driving minutes. **B · Drive cap** with a 60-minute cap finds three and adds 29 minutes. The cap applies across all crews combined. Even an urgent visit can exceed a hard cap.
+3. Select **V–245**. The proposed starts are 12:00 and 09:45. Solid lines show the selected route. Dashes show the alternative. Pick a crew name in the roster to inspect departures, work, breaks and the return. On narrow screens the roster becomes a vertical agenda. The job list works independently of the map.
+4. Select **V–242**. Keeping the three proposed jobs and adding this one takes 76 extra driving minutes in total. Choose **Set B to +76 min**, or edit the cap and press **Apply**. The planner recalculates both routes. A higher cap cannot help **V–243**, which still needs one bench slat.
+5. Select **Review plan**. Verify the times, stock and remaining jobs. The four visits require €115.16 in materials. Labour and driving charges are excluded. This preview makes no reservations.
+6. Select **Confirm plan**. One revision records all the listed visits and holds. The saved plan compares the new route with the original. Check the **Journal**. If another tab updates the book or the connection is interrupted, review the current state before retrying.
+7. Choose **Remaining jobs** for the next group. Confirmed visits are fixed for the next calculation. To change one, adjust it in Dispatch or release the specific booking before calculating again. The new openings depend on crew availability and travel time.
+
+Both options first maximise the number of urgent jobs, then standard jobs, then routine jobs. For equal counts A reduces waiting from window opening. Within its cap, B reduces driving first. An individual job can therefore start earlier under B. [Method and model boundaries](PLANNER.md)
+
+**A4 sheets** include a summary, crew routes and pick lists. **CSV** captures legs, returns and waiting orders. Both distinguish a preview from a confirmed revision. Export before the next change if you need that exact snapshot. Tap directly or use Tab to move, arrow keys to select A/B, Space to toggle a checkbox, Enter for a button and Escape to close the review.
 
 ### Shift operations
 

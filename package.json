@@ -1,13 +1,13 @@
 {
   "name": "vyjazd",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "SK and EN dispatch desk for field crews and inventory",
   "private": true,
   "engines": {
     "node": ">=22.16"
   },
   "scripts": {
-    "test": "node --test tests/engine.test.mjs tests/reports.test.mjs tests/d1.cjs",
+    "test": "node --test tests/engine.test.mjs tests/reports.test.mjs tests/shift.test.mjs tests/oracle.test.mjs tests/d1.cjs",
     "check:worker": "node tests/worker-fixture.cjs",
     "check:browser": "node tests/browser.cjs",
     "check:agreement": "node tests/agree.mjs",
