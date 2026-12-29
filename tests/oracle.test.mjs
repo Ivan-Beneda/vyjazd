@@ -3,6 +3,13 @@
 // the production search or dispatch modules.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {
+  comparePlans,
+  firstBooking,
+  capImpact,
+  tradeFor,
+  bookingImpact,
+} from '../web/comparison.mjs';
 import { proposal, search } from '../web/optimizer.mjs';
 
 const day = '2026-06-11',
@@ -250,4 +257,112 @@ test('Exact Pareto labels and priority trade-offs agree with full grid enumerati
     proposals,
     'selected plans',
   );
+});
+
+test('Caps, actual winners, job swaps and driving differences match independent search', () => {
+  const counts = {
+    plans: 0,
+    capWarnings: 0,
+    sameTotal: 0,
+    sameCrewMinutes: 0,
+    neverChosen: 0,
+    laterChoice: 0,
+    earlierWithLoss: 0,
+    swaps: 0,
+  };
+  for (let seed = 1; seed <= 1280; seed++) {
+    const s = problem(seed);
+    const open = s.jobs
+      .filter((j) => j.state === 'waiting')
+      .map((j) => j.id)
+      .sort((a, b) => a - b);
+    const matrix = search(catalog, s, day, open);
+    const [setA, setB] = enumerate(s);
+    const expectedA = [...setA].sort((a, b) => compare(a[1], b[1]))[0];
+    const byRank = [...setB].sort((a, b) => compare(a[1], b[1]));
+    const last = Math.max(...byRank.map(([, r]) => r[3]));
+    const everyMinute = Array.from({ length: last + 1 }, (_, m) =>
+      byRank.find(([, r]) => r[3] <= m),
+    );
+    const a = proposal(matrix, 1);
+    for (const cap of [0, 8, 19, 41, 98]) {
+      const b = proposal(matrix, 2, cap),
+        picked = everyMinute[Math.min(cap, last)];
+      const compareResult = comparePlans(a, b);
+      const note = 'seed ' + seed + ' cap ' + cap;
+      assert.equal(compareResult.drive, expectedA[1][5] - picked[1][3], note);
+      assert.equal(
+        compareResult.drive,
+        compareResult.crews.reduce((n, r) => n + r.drive, 0),
+        note,
+      );
+      assert.equal(compareResult.original, matrix.baseline, note);
+      if (!compareResult.drive) {
+        assert.deepEqual(a.slots, b.slots, note);
+        assert.equal(compareResult.jobs.length, 0, note);
+        counts.sameTotal++;
+      }
+      if (
+        compareResult.jobs.some(
+          (j) =>
+            j.key > 0 &&
+            compareResult.crews.some((v) => !v.drive && [j.a?.crew, j.b?.crew].includes(v.crew.id)),
+        )
+      ) {
+        counts.sameCrewMinutes++;
+      }
+      counts.plans++;
+      for (const [id, reason] of b.excluded) {
+        const bit = 1 << open.indexOf(id);
+        const first = everyMinute.findIndex(([mask], m) => m > cap && mask & bit);
+        assert.equal(firstBooking(matrix, b, id), first < 0 ? null : first, note + ' id ' + id);
+        const offer = capImpact(matrix, b, id);
+        if (!offer) continue;
+        const withJob = byRank.filter(([mask]) => mask & bit);
+        const withAll = withJob.filter(([mask]) => (mask & picked[0]) === picked[0]);
+        const req = Math.min(...(withAll.length ? withAll : withJob).map(([, r]) => r[3]));
+        assert.equal(offer.required, req, note);
+        assert.equal(offer.over, req - cap, note);
+        assert.ok(offer.over > 0, note);
+        if (first < 0) counts.neverChosen++;
+        if (first > req) counts.laterChoice++;
+        const both = everyMinute.findIndex(
+          ([mask], m) => m > cap && mask & bit && (mask & picked[0]) === picked[0],
+        );
+        const expectedDrops =
+          first < 0
+            ? []
+            : open.filter((_, k) => picked[0] & (1 << k) && !(everyMinute[first][0] & (1 << k)));
+        const impact = bookingImpact(matrix, b, id);
+        assert.equal(impact.together, both < 0 ? null : both, note);
+        assert.deepEqual(impact.dropped, expectedDrops, note);
+        if (first >= 0 && first < req) {
+          assert.ok(expectedDrops.length, note);
+          counts.earlierWithLoss++;
+        }
+        const trial = tradeFor(matrix, b, id);
+        if (trial) {
+          const mask = trial.omit.reduce((v, k) => v | (1 << open.indexOf(k)), 0);
+          const alt = byRank.find(([jobs, r]) => !(jobs & mask) && r[3] <= cap);
+          assert.equal(alt[1][3], trial.extra, note);
+          assert.ok((alt[0] & bit) !== 0, note);
+          const actual = proposal(search(catalog, s, day, trial.keep), 2, cap);
+          assert.deepEqual(score({ ...actual, drive: actual.extra }, 2), alt[1], note);
+          assert.equal(reason.code, 'together');
+          counts.swaps++;
+        }
+        counts.capWarnings++;
+      }
+    }
+  }
+  assert.equal(counts.plans, 6400);
+  assert.ok(
+    counts.capWarnings > 100 &&
+      counts.neverChosen &&
+      counts.swaps &&
+      counts.sameTotal &&
+      counts.sameCrewMinutes &&
+      counts.earlierWithLoss,
+  );
+  console.log('Reconciled', counts);
 });

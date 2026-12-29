@@ -1,6 +1,33 @@
 # Verification and packaging
 
-## Checked build 1.1.0
+## Checked build 1.2.0
+
+Checked on 29 December 2026 on Windows x64. The starting revision for 1.1.0 was `5bd8b652a941539eff42d2b497278fed61ba5b59`. Microsoft Edge 159.0.4402.78, Node 24.22.3, npm 11.6.2, CPython 3.14.11, SQLite 3.50.4 and PyInstaller 6.22.3 ran against isolated, fictional data. The old planner at +60 already reported the 16-minute shortfall. Comparing 255 and 208 required a separate subtraction.
+
+| Check | Result |
+| --- | --- |
+| Rules | All 36 Node tests passed, including five local D1 checks. All 10 Python tests passed. The two command implementations agreed on 9,266 commands across 32 manual and 32 planning traces, including 5,134 accepted and 4,132 refused |
+| Search | Independent enumeration covered 1,280 small networks, 12,694 subset and strategy pairs, and 7,680 selected plans. The comparison test checked 6,400 A/B pairs at caps of 0, 8, 19, 41 and 98 minutes |
+| Cap decisions | 2,038 warnings checked against the first winning plan for each integer minute. In 415 cases a higher cap alone never selected the job. In 143 cases the winning cap was higher than the minimum and in 103 the first win meant dropping a previously selected job. All 140 offered swaps agreed with fresh optimisation |
+| Ties | 5,023 pairs had equal totals and matching starts in these cases. Another 184 pairs changed a trip involving a crew with unchanged driving minutes. The comparison examines actual legs and returns even when the crew total is equal |
+| Real entry points | Separate manual and shift exercises passed against local D1, the Python launcher and the extracted Windows executable. The staged Worker was checked again with five D1 cases and both browser exercises using the files from `scripts/prepare.mjs` |
+| Input and layout | Both languages at 40 planner widths from 320 to 1,920 px. Edge touch emulation, arrow keys, focus after a dialog, trial and restore, edited limits, interrupted response, stale revision, same-origin frame and temporary memory mode. No axe-core 4.14.1 violations reported for the tested states and configured rules |
+| A4 and CSV | The six primary browser runs generated 47 A4 pages in total. The three planner runs each produced a five-page preview, a five-page confirmation and one comparison page per language. The six planner CSVs had 18 records of 29 fields each. Summed driving and material cents were 208 and 8,460 for B, 255 and 11,516 for A |
+| Browser print command | In separate empty books per language, local Worker and extracted EXE produced the same page text across 22 pages each. Scenarios covered a pending cap, +60, trial, +75, +76, the confirmed comparison and the full four-visit issue. Only an instruction appeared with an unapplied cap |
+| File compatibility | The 1.1.0 source exercised an example ledger and an own-book export, both at revision 7. A new copy of each opened under the extracted 1.2.0 EXE. Both snapshots were backed up, opened again from copies and compared field by field. The recorded jobs, movements, holds and journal survived. SQLite quick checks passed and `user_version` remained 1 |
+| Windows ZIP | All 101 extracted files matched the inspected archive, including all 30 client files. Two new modules were added to the 1.1 layout. Product version 1.2.0. No user book is included |
+
+The checked `Vyjazd-1.2.0-windows-x64.zip` is 11,256,838 bytes. SHA-256 is `2db78bb7a741f541f211b8d03284c378709ad9067d42282080105842c165749b`. The binary is unsigned. A rebuild may have a different hash. Compare a download with the checksum shipped for that specific build.
+
+These checks opened the printed loopback address with `--no-browser --stdin-stop`. They did not exercise the default-browser association, an installed printer, an actual handset, a screen reader or any production Worker. The timing model concerns a fictional route network. The finite enumeration does not establish a performance guarantee for all possible books.
+
+### Reproduce the decision
+
+1. Use a fresh practice book, open Planner, select B and V–242. The original fleet has 179 minutes. At +60, A shows 255 and B shows 208. The +47 route difference and 16-minute shortfall remain visible together. In **Compare A and B**, follow V–245 and verify 12:00 versus 09:45.
+2. Select V–242 again and **Try without V–244**. Compare the tied 230-minute plans and restore the selection. Enter 75 without applying it. Print preview should ask for confirmation of the cap. Press Escape and verify the applied value is 60. Apply 75 and check that one minute is missing while the difference stays 47.
+3. Apply 76. Both proposals should show 255 minutes and four new visits. Confirm B once, then check the comparison at revision 0 → 1. Print the confirmation and the four crew sheets. The still-waiting job needs stock. Repeat with a fresh book in the second language.
+
+## Historical build 1.1.0
 
 Inspected on 28 December 2026 on Windows 11 x64. CPython 3.14.11, SQLite 3.50.4, Node 24.22.3, PyInstaller 6.22.3 and Microsoft Edge 159.0.4402.78. Synthetic books in fresh, isolated directories. The build started from `113205c8c2df4295917d19083e7d7650a924348e`. That identifier refers to the 1.0.0 baseline.
 
@@ -42,7 +69,7 @@ The checked archive is `Vyjazd-1.0.0-windows-x64.zip`, 11,218,622 bytes. SHA-256
 
 ## Repeat the checks
 
-Use an isolated checkout with Node 22.16 or later. Install the Node development dependencies with `npm ci --ignore-scripts`. On Windows use a short local temporary path for Miniflare when the checkout is deeply nested. Install Microsoft Edge for the browser checks. Set `PYTHON` if Python is not available as `python`. Each command that writes evidence expects a **new output directory**. The tests keep their sample books and print files there.
+Use an isolated checkout with Node 22.16 or later. Install the Node development dependencies with `npm ci --ignore-scripts`. On Windows the SQLite path can be too long for Miniflare in deeply nested workspaces. In that case point `VYJAZD_D1_ROOT` at a short, writable, local folder reserved for tests. The fixture creates a fresh child per Worker. Keep all fixture files out of the source tree. Install Microsoft Edge for the browser checks. Set `PYTHON` if Python is not available as `python`. Each command that writes evidence expects a **new output directory**. The tests keep their sample books and print files there.
 
 ```sh
 python -B -I tests/local.py ../checks/local
@@ -54,9 +81,9 @@ node tests/browser.cjs ../checks/source desktop
 node tests/browser.cjs ../checks/planner-source desktop --shift
 ```
 
-For a backup check, start 1.0 in a separate directory with fictional orders. Export each book through its selector and record its current revision, journal, jobs and balances. Follow the [restore instructions](OPERATIONS.md#recovery) on fresh copies with the new executable. Check the same values before adding a group. Export again and check each duplicate with SQLite `PRAGMA integrity_check`, `PRAGMA foreign_key_check` and `PRAGMA user_version`. Keep the older originals separate.
+For a backup check, start the previous release in a separate directory with fictional orders. Export each book through its selector and record its current revision, journal, jobs and balances. Follow the [restore instructions](OPERATIONS.md#recovery) on fresh copies with the new executable. Check the same values before adding a group. Export again and check each duplicate with SQLite `PRAGMA integrity_check`, `PRAGMA foreign_key_check` and `PRAGMA user_version`. Keep the older originals separate.
 
-To preview against a private, in-memory D1 binding on loopback use `node tests/worker-fixture.cjs`. Open the printed address. The process uses the actual route, migration and frontend. This is a local check, separate from a deployed Cloudflare database.
+To preview against a fresh local D1 binding on loopback use `node tests/worker-fixture.cjs`. Open the printed address. The process uses the actual route, migration and frontend. This is a local check, separate from a deployed Cloudflare database.
 
 ## Windows packaging
 
@@ -64,8 +91,8 @@ Use a complete Windows x64 CPython 3.14.11 installation with the documentation a
 
 ```powershell
 python -B -I scripts/package.py ..\checks\windows
-Get-FileHash -Algorithm SHA256 ..\checks\windows\Vyjazd-1.1.0-windows-x64.zip
-Expand-Archive -LiteralPath ..\checks\windows\Vyjazd-1.1.0-windows-x64.zip -DestinationPath ..\checks\extracted
+Get-FileHash -Algorithm SHA256 ..\checks\windows\Vyjazd-1.2.0-windows-x64.zip
+Expand-Archive -LiteralPath ..\checks\windows\Vyjazd-1.2.0-windows-x64.zip -DestinationPath ..\checks\extracted
 node tests/browser.cjs ..\checks\packaged desktop ..\checks\extracted\Vyjazd\Vyjazd.exe
 node tests/browser.cjs ..\checks\planner-packaged desktop ..\checks\extracted\Vyjazd\Vyjazd.exe --shift
 ```
@@ -78,7 +105,7 @@ The builder reruns local integration tests, verifies embedded application assets
 node scripts/prepare.mjs ../checks/portfolio-pieces
 ```
 
-The staging script verifies all 32 copied files in three destinations for a host with a Workers-compatible route environment and an existing D1 binding named `DB`.
+The staging script verifies all 34 copied files in three destinations for a host with a Workers-compatible route environment and an existing D1 binding named `DB`.
 
 | Destination | Purpose |
 | --- | --- |
@@ -86,6 +113,15 @@ The staging script verifies all 32 copied files in three destinations for a host
 | `app/api/vyjazd/route.ts` | GET metadata and POST command handler |
 | `lib/labs/vyjazd/` | Server-side command rules, matching catalog and D1 adapter |
 
-The 1.0 schema in `integration/drizzle/0005_vyjazd.sql` remains in the source tree for the isolated fixture. It is unchanged and excluded from staging. No migration is part of this upgrade. The script does not change an existing site or database. Keep both rule copies in sync by re-staging after command changes. Update the client and route together so the Worker recognises the new shift command.
+The 1.0 schema in `integration/drizzle/0005_vyjazd.sql` remains in the source tree for the isolated fixture. It is unchanged and excluded from staging. No migration is part of this upgrade. The script does not change an existing site or database. Keep both rule copies in sync by re-staging after command changes. When upgrading from 1.1 the D1 logic, route and command contract stay the same.
+
+For a separate staging check, set `VYJAZD_STAGE` to the absolute path of the new directory created by `scripts/prepare.mjs`. Only point it at trusted, local test output. The fixture then bundles the staged route and its relative imports directly, serves the staged client and still uses a fresh test database. Run these commands in a dedicated PowerShell process after staging.
+
+```powershell
+$env:VYJAZD_STAGE = (Resolve-Path -LiteralPath ..\checks\portfolio-pieces).Path
+node --test tests/d1.cjs
+node tests/browser.cjs ..\checks\stage-dispatch worker
+node tests/browser.cjs ..\checks\stage-shift worker --shift
+```
 
 Use `/play/vyjazd/?lang=sk` or `/play/vyjazd/?lang=en` for Dispatch. Append `&view=shift` to open the planner directly. A same-origin embedding parent can consume `{kind:"lab-height",value}` messages after checking origin, frame source and numeric bounds. The desktop page refuses framing. Verify the hosted MIME types, CSP, D1 binding and actual embedding independently. No production deployment is implied by these local tests.

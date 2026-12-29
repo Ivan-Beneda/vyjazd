@@ -1,10 +1,12 @@
-# Výjazd 1.1.0
+# Výjazd 1.2.0
 
 Dispečing pre menšiu servisnú prevádzku. Čas posádky a rezervácia materiálu sa zapisujú spolu. Pracovný list sa uzavrie so skutočnou spotrebou. Rozhranie je dostupné v slovenčine aj angličtine.
 
 [English guide](docs/OPERATIONS.md#english) · [Príručka](docs/OPERATIONS.md) · [Pravidlá výpočtu](docs/PLANNER.md) · [Návrh a zdroje](docs/DESIGN.md) · [Testovanie a zostavenie](docs/VERIFY.md)
 
-![Porovnanie trás posádky Elektro. Pri limite 60 minút na zaradenie V–242 spolu s ostatnými zásahmi chýba 16 minút.](docs/shift.webp)
+**Koľko jazdy stojí jeden výjazd navyše?** Na cvičnej zmene sa posádky pôvodne presúvajú 179 minút vrátane návratov. Pri limite +60 minút má plán B priestor ešte na 31 minút jazdy. Zaradenie V–242 pri zachovaní troch navrhnutých zásahov potrebuje ďalších 47 minút. Na štvrtý výjazd treba preto **zvýšiť limit o 16 minút**.
+
+![Výjazd 1.2. V pláne A s výmenou svietidla V–242 jazdia posádky 255 minút. To je o 47 minút viac ako v B.](docs/decision.webp)
 
 ## Naplánovať zmenu
 
@@ -18,7 +20,9 @@ Na prvej cvičnej zmene otvor **Plánovač** ešte pred ručným zaradením V–
 | Začiatok V–245 | 12:00 | 09:45 |
 | Materiál nových termínov | 115,16 € | 84,60 € |
 
-Na mape vyber **V–242**. Pri B môžeš zvýšiť limit na 76 minút a pridať štvrtý zásah. Na opravu lavičky V–243 naďalej chýba latka. Skontroluj rozpis, otvor **Skontrolovať plán** a pozri si súpis materiálu. Až potvrdenie zapíše všetky termíny aj rezervácie v jednej revízii. V náhľade aj po potvrdení sú dostupné listy posádok na A4 a rozpis CSV.
+Na mape vyber **V–242**. Otvor **Rozdiely A a B**. Uvidíš zmenené odchody, časy práce a čo treba naložiť. Elektro potrebuje v A jeden LED modul a dva metre kábla navyše. V oboch plánoch sa vráti do dielní o 14:40.
+
+Tlačidlom **Skúsiť bez V–244** môžeš zaradiť V–242 pri pôvodnom limite a nechať Lodenicu čakať. Oba návrhy vtedy vychádzajú na 230 minút. Zvoľ **Obnoviť pôvodný výber**. Pri B môžeš zvýšiť limit na 76 minút a pridať štvrtý zásah. Na opravu lavičky V–243 naďalej chýba latka. Skontroluj rozpis, otvor **Skontrolovať plán** a pozri si súpis materiálu. Až potvrdenie zapíše všetky termíny aj rezervácie v jednej revízii. V náhľade aj po potvrdení sú dostupné listy posádok na A4 a rozpis CSV.
 
 ## Ručné pridelenie
 
@@ -35,7 +39,7 @@ Javorov, sieť ciest, posádky, ceny a časy sú vymyslené. Aplikácia neodosie
 
 ## Spustenie
 
-**Windows x64.** Ak máš balík `Vyjazd-1.1.0-windows-x64.zip`, over kontrolný súčet, rozbaľ celý priečinok a spusti `Vyjazd.exe`. Balík nemá digitálny podpis. Pred aktualizáciou zálohuj obe knihy. Server beží len na tomto počítači. Ukončíš ho cez Ctrl+C v konzole. [Podrobné pokyny](START.txt)
+**Windows x64.** Ak máš balík `Vyjazd-1.2.0-windows-x64.zip`, over kontrolný súčet, rozbaľ celý priečinok a spusti `Vyjazd.exe`. Balík nemá digitálny podpis. Pred aktualizáciou zálohuj obe knihy. Server beží len na tomto počítači. Ukončíš ho cez Ctrl+C v konzole. [Podrobné pokyny](START.txt)
 
 **Zo zdrojového kódu.** Treba CPython so SQLite a podporou `Connection.serialize`. Overená verzia je 3.14.11. Na spustenie miestnej aplikácie netreba inštalovať balíky cez pip ani npm.
 
@@ -62,6 +66,7 @@ Miestna verzia je určená pre dôveryhodné pracovisko. Nemá používateľské
 
 - `web/` obsahuje rozhranie, pôvodnú mapu v SVG, kontrolu plánu, vzorové dáta a tlačové zostavy.
 - `server.py`, `engine.py`, `database.py` a `schema.sql` tvoria miestnu aplikáciu.
+- `web/comparison.mjs` porovná rozpisy, návraty a materiál. `web/briefing.mjs` pripraví spoločný prehľad pre obrazovku aj tlač.
 - `web/optimizer.mjs` počíta oba návrhy. Zápis kontrolujú `web/dispatch.mjs` a v miestnej verzii `engine.py`.
 - `scripts/prepare.mjs` pripraví klienta a moduly z `integration/` pre existujúce D1. Schéma sa oproti verzii 1.0 nemení.
 - `tests/` obsahuje kontrolu plánovania, databázy, prehliadača a zhody oboch implementácií.

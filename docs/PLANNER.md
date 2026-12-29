@@ -1,6 +1,6 @@
 # Shift planner
 
-Výjazd 1.1.0 · 28 December 2026 · [Slovenský postup](OPERATIONS.md#plánovač-zmeny) · [English walkthrough](OPERATIONS.md#plan-several-visits)
+Výjazd 1.2.0 · 29 December 2026 · [Slovenský postup](OPERATIONS.md#plánovač-zmeny) · [English walkthrough](OPERATIONS.md#plan-several-visits)
 
 **Can Electrical take one more job without moving a promise?** Select V–242 on the unedited practice shift. The extra driving cap changes what the dispatcher can promise. Increasing the cap cannot supply the bench slat missing for V–243.
 
@@ -17,6 +17,25 @@ Výjazd 1.1.0 · 28 December 2026 · [Slovenský postup](OPERATIONS.md#plánova�
 | New materials | €115.16 | €84.60 | €115.16 |
 
 The two plans at the default cap serve different sets of jobs. A smaller sum of waits across three visits says nothing about total response across four. V–245 is directly comparable. It starts 135 minutes earlier in B because Electrical can go straight to Union St. The combined route with V–242 needs 76 additional minutes across the crews. That is 16 minutes above a cap of 60. The planner can also show a trade with V–244. The operator chooses what to include and confirms the result.
+
+![Field comparison for the original practice shift, showing two changed visits, both depot returns and the extra supplies for plan A.](compare-en.webp)
+
+### Where the extra 47 minutes go
+
+At the default cap B uses 29 of its 60 extra driving minutes. The remaining 31 would cover part of the 47-minute change. Keeping the same three jobs and adding V–242 would therefore exceed the limit by 16 minutes. Only Electrical changes its driving total. A needs one additional LED module and two more metres of cable, worth €30.56.
+
+| Electrical | Plan A | Plan B |
+| --- | --- | --- |
+| Leave Sports hall | 09:33 for South Estate, 27 min | 09:41 for Union St., 4 min |
+| V–242 at South Estate | 10:00–11:00 | Waiting |
+| Leave South Estate | 11:06 for Union St., 24 min | No visit |
+| V–245 at Union St. | 12:00–12:45 | 09:45–10:30 |
+| Driving for the full day | 101 min | 54 min |
+| Back at the depot | 14:40 | 14:40 |
+
+The changed legs explain the difference directly, 27 + 24 − 4 = 47. Both alternatives keep the fixed afternoon appointment. The departure and travel columns explain why 47 extra minutes on the road can leave the depot return unchanged. Work at V–245 differs by 135 minutes because the other job and the crew’s break also constrain starts.
+
+Choose **Try without V–244** to test a different set of three visits. Both alternatives now require 230 minutes of driving, with €108.95 of material. This removes one candidate from consideration while the job stays in the queue. **Restore selection** reopens the original question. Applying +76 with the original five jobs gives both proposals 255 minutes and the same four new starts.
 
 ## Model and boundaries
 
@@ -38,6 +57,14 @@ Each strategy first maximises the number of urgent jobs, then standard jobs, the
 | Last | Extra driving | Sum of all new waits |
 
 Wait is the proposed start minus the opening minute. Extra driving is the change in total route minutes relative to the original schedule, including return travel. The initial B limit is 60. A value of zero permits visits that add no driving. A binding cap can leave an urgent job waiting. Exact ties favour the lower ordered sequence of job number, start and crew number, with jobs sorted by number.
+
+### When a higher cap helps
+
+The [comparison code](../web/comparison.mjs) subtracts total route minutes for A and B including returns. It separately prices the least expensive B schedule containing the current B assignments’ job IDs and the missed visit, allowing the proposed starts to change. Where that group cannot coexist, the note identifies the minimum for the missed visit in any feasible subset. These values depend on the selected jobs, original book and day.
+
+A feasible group need not be the winner. For strategy B, options are already sorted by the dispatch objectives. Scan them in order and keep only rows setting a strict new minimum for extra driving. A row needing *d* minutes wins for every integer cap from *d* to one less than the earlier minimum. Equal costs leave the better-ranked row in front. This scan finds the first higher cap that actually includes a requested job and, separately, the first that also retains every previously proposed job. The interface names displaced jobs and withholds an ineffective shortcut. It offers an exclusion trial only after checking that the remaining winner includes the requested job.
+
+The [field sheet](../web/briefing.mjs) compares crew minutes, depot return times and every changed incoming leg. Even a fixed appointment can acquire a different departure or preceding site. A tied driving total alone never establishes that two rosters match. Parts are grouped by crew and stock item. Only changes appear in the trip and load tables. The ordinary crew sheets remain the source of the full manifest.
 
 ## How the search works
 
@@ -62,7 +89,7 @@ The [Worker and temporary-mode validator](../web/dispatch.mjs) and the [local Py
 - **Worker sample.** The [D1 adapter](../integration/lib/labs/vyjazd/endpoint.mjs) uses the existing workspace row and conditional insert or update. The affected row count determines success. See the [bound statement API](https://developers.cloudflare.com/d1/worker-api/prepared-statements/) and [result metadata](https://developers.cloudflare.com/d1/worker-api/return-object/). A disconnected response can still mean the write succeeded. Reload and inspect the journal first.
 - **Static sample.** The same rules validate a new in-memory snapshot. Reloading discards this session. A failed online write cannot downgrade that session to a separate offline copy.
 
-No additional tables or migrations are involved. The existing journal stores the group detail. A printed comparison includes the preview or confirmed state, revision, crew routes and pick lists. The matching CSV uses one row per route leg including returns, followed by waiting jobs. Sum column 22 for total driving and column 28 for new materials in cents. To reproduce the planner's wait, include only new visits in column 27. Stored orders from before the plan also have window times. See [export behaviour](DESIGN.md#export-and-display).
+No additional tables or migrations are involved. The existing journal stores the group detail. The printed shift pack includes the preview or confirmed state, revision, crew routes and pick lists. The separate comparison sheet retains the two original proposals after confirmation and identifies the accepted plan. The matching CSV uses one row per route leg including returns, followed by waiting jobs. Sum column 22 for total driving and column 28 for new materials in cents. To reproduce the planner's wait, include only new visits in column 27. Stored orders from before the plan also have window times. See [export behaviour](DESIGN.md#export-and-display).
 
 ## Research and interface choices
 

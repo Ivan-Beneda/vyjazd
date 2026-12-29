@@ -1,4 +1,4 @@
-VÝJAZD 1.1.0                                      WINDOWS x64
+VÝJAZD 1.2.0                                      WINDOWS x64
 Pracovné listy, posádky a sklad                      SK / EN
 ─────────────────────────────────────────────────────────────
 
@@ -25,6 +25,13 @@ nezaradené zásahy. Až potvrdenie rezervuje materiál. Listy A4 a CSV
 rozlišujú náhľad a potvrdený rozpis. V cvičnej zmene môžeš plánovač
 vyskúšať pred ručným priradením V–241.
 
+V pôvodnej cvičnej zmene otvor Rozdiely A a B. Plán A znamená
+255 minút jazdy, B 208 minút. Rozdiel je 47 minút. Na zachovanie
+skupiny B aj s V–242 treba 76 minút navyše oproti pôvodnej jazde.
+Limit 60 minút by sa prekročil o 16. Skús vynechať V–244, obnov
+výber a potom vyskúšaj limit 76. Pre posádky vytlač potvrdený plán.
+List rozdielov A a B slúži na rozhodnutie pred výjazdom.
+
 Údaje sú v %LOCALAPPDATA%\Vyjazd. Databázy SQLite a ich zálohy sú
 čitateľné bez hesla. Na súkromnom počítači používaj len technické
 záznamy bez osobných údajov. Záloha otvorenej knihy je v ponuke
@@ -36,7 +43,7 @@ Podmienky a oznámenia tretích strán sú v priečinku notices.
 
 ─────────────────────────────────────────────────────────────
 
-VÝJAZD 1.1.0                    Dispatch, crew routes and stock
+VÝJAZD 1.2.0                    Dispatch, crew routes and stock
 
 1. Extract the entire folder, including _internal. The executable is
    unsigned. Check its source and SHA-256 before use.
@@ -58,6 +65,13 @@ jobs on one day. The cap counts extra driving minutes across all crews.
 Click Apply, review unplaced jobs and confirm to reserve stock. A4
 sheets and CSV mark previews and confirmed plans separately. Try the
 planner before booking V–241 manually in the practice shift.
+
+In the original practice shift, open Compare A and B. Plan A has
+255 minutes of driving. B has 208. The difference is 47 minutes.
+Keeping the B group and adding V–242 needs 76 extra minutes over
+the original route, 16 beyond the 60-minute cap. Try without V–244,
+restore the selection, then test a cap of 76. Send crews out with
+the confirmed roster. The comparison sheet is for planning only.
 
 The books are stored separately under %LOCALAPPDATA%\Vyjazd. SQLite
 files and backups are readable without a password. Use technical

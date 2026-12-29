@@ -50,7 +50,7 @@ class Service(ThreadingHTTPServer):
 
 
 class View(BaseHTTPRequestHandler):
-    server_version = "Vyjazd/1.1"
+    server_version = "Vyjazd/1.2"
     sys_version = ""
     timeout = 8
 
@@ -195,7 +195,7 @@ def run():
         with Service(("127.0.0.1", args.port), books) as service:
             url = f"{service.origin}/?lang={args.lang}&book={args.book}"
             print(url, flush=True)
-            print("Výjazd 1.1   |   Ctrl+C ukončí program   |   Ctrl+C to stop", flush=True)
+            print("Výjazd 1.2   |   Ctrl+C ukončí program   |   Ctrl+C to stop", flush=True)
             if args.stdin_stop:
 
                 def close():

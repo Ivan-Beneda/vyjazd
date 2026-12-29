@@ -27,7 +27,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "Vyjazd"
-BUNDLE = "Vyjazd-1.1.0-windows-x64"
+BUNDLE = "Vyjazd-1.2.0-windows-x64"
 DIGESTS = {
     "openssl-3.5.10.txt": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
     "zlib-ng-2.2.5.txt": "6c9f0d975b41afaa34d22f55bb8986ce69e5cb7ad327cb2b28820cd425edf5ee",
@@ -76,7 +76,7 @@ def notices(target):
         new_file(folder / name, data)
     new_file(
         folder / "README.txt",
-        "Vyjazd 1.1.0 · Windows x64\n"
+        "Vyjazd 1.2.0 · Windows x64\n"
         "CPython " + platform.python_version() + " · unmodified interpreter components\n"
         "https://docs.python.org/3.14/license.html\n"
         "PyInstaller " + dist.version + " · bootloader exception, see PyInstaller.txt\n"
@@ -146,6 +146,8 @@ def verify_folder(target):
         "_internal/web/index.html",
         "_internal/web/catalog.json",
         "_internal/web/optimizer.mjs",
+        "_internal/web/briefing.mjs",
+        "_internal/web/comparison.mjs",
         "_internal/web/shift.mjs",
         "_internal/web/shift.css",
         "_internal/web/fonts/ibm-plex-sans-OFL.txt",

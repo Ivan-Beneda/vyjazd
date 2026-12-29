@@ -1,30 +1,34 @@
 // Isolated workerd fixture. Bundle the exact route with the two shared source
-// paths supplied by prepare.mjs. D1 here is local, in memory.
+// paths supplied by prepare.mjs. D1 here is local, in a fresh test directory.
 const { Miniflare } = require('miniflare');
 const { build } = require('esbuild');
 const assert = require('node:assert/strict');
-const { readFileSync, readFile } = require('node:fs');
+const { readFileSync, readFile, mkdtempSync } = require('node:fs');
 const { join, resolve, extname } = require('node:path');
 const { createServer } = require('node:http');
 const root = resolve(__dirname, '..');
+// Point at a fresh prepare.mjs output to check the actual import paths and
+// served files. The database is always a separate local test instance.
+const stage = process.env.VYJAZD_STAGE && resolve(process.env.VYJAZD_STAGE);
+const client = stage ? join(stage, 'public/play/vyjazd') : join(root, 'web');
 async function fixture() {
   const bundle = await build({
     stdin: {
       contents:
-        "import { GET, POST } from './integration/app/api/vyjazd/route.ts';export default { fetch:r=>r.method==='GET'?GET():POST(r) }",
-      resolveDir: root,
+        "import { GET, POST } from './app/api/vyjazd/route.ts';export default { fetch:r=>r.method==='GET'?GET():POST(r) }",
+      resolveDir: stage || join(root, 'integration'),
     },
     bundle: true,
     external: ['cloudflare:workers'],
     platform: 'browser',
     format: 'esm',
     write: false,
-    plugins: [
+    plugins: stage ? [] : [
       {
         name: 'shared-logic',
         setup(host) {
           host.onResolve({ filter: /\/vyjazd\/(dispatch\.mjs|catalog\.json)$/ }, (arg) => ({
-            path: join(root, 'web', arg.path.split('/').pop()),
+            path: join(client, arg.path.split('/').pop()),
           }));
         },
       },
@@ -37,6 +41,11 @@ async function fixture() {
     script: bundle.outputFiles[0].text,
     compatibilityDate: '2026-05-15',
     d1Databases: { DB: 'sample' },
+    // On Windows a long default temporary path can exceed the SQLite VFS limit.
+    // Always use a new child, never a developer's existing D1 database.
+    ...(process.env.VYJAZD_D1_ROOT
+      ? { d1Persist: mkdtempSync(join(process.env.VYJAZD_D1_ROOT, 'v')) }
+      : {}),
   });
   try {
     const db = await mf.getD1Database('DB');
@@ -99,7 +108,7 @@ async function host() {
         res.writeHead(404);
         return res.end();
       }
-      readFile(join(root, 'web', filename), (err, bytes) => {
+      readFile(join(client, filename), (err, bytes) => {
         res.writeHead(err ? 404 : 200, { 'content-type': mime[extname(filename)] });
         res.end(err ? undefined : bytes);
       });
